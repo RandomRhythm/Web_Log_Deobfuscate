@@ -1,7 +1,7 @@
 #Input a log file that contains encoded text
 #this script will replace hex (0x), ASCII, Unicode percent encoded characters, and interpreted CHAR() commands. 
 
-#Copyright (c) 2021 Ryan Boyle randomrhythm@rhythmengineering.com.
+#Copyright (c) 2026 Ryan Boyle randomrhythm@rhythmengineering.com.
 #Copyright (c) 2012 Jenny Qian.
 #All rights reserved.
 
@@ -38,10 +38,12 @@ def build_cli_parser():
 def urldecode(url):
     """
     Decode an encoded url. https://github.com/jennyq/urldecode
-    
+
     Usage: 
     url = 'http://www.example.com/this%20is%20my%20test%20%26%20%23%24'
     decoded_url = urldecode(url)
+
+    This variant excludes NUL (%00) bytes from the decoded result.
     """
     if url.find(" ") == -1:
         url = url.replace("+", " ")
@@ -51,7 +53,11 @@ def urldecode(url):
     plist = p.split(url)
     if len(plist) > 1:
         for i in range(1, len(plist)):
-            plist[i] = '%s%s' % (chr(int((plist[i])[:2], 16)), (plist[i])[2:])
+            # keep structure close to original, but drop NUL bytes
+            byte_hex = (plist[i])[:2]
+            byte_val = int(byte_hex, 16)
+            char_part = '' if byte_val == 0 else chr(byte_val)
+            plist[i] = '%s%s' % (char_part, (plist[i])[2:])
         
         decoded_url = ''.join(plist)
         
