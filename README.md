@@ -23,4 +23,10 @@ Example:
 process_logs.py -i .\Example_Logs\access.log -o .\Example_Logs\access.log.processed -l
 ```
 
+Tests (Python standard library only), run from this folder:
+```
+python -m unittest discover -s tests -v
+```
+Example_Logs holds the output of the current code; regenerate it with the example command above when decoding changes.
+
 This code was integrated into [OWASP Access Log Parser](https://github.com/OWASP/www-project-access-log-parser)
