@@ -48,7 +48,7 @@ else:
       
   fo = open(opts.stroutputfpath,"w", encoding="utf-8") #file output
   if boolOutputSuspicious == True:
-    fs = open(opts.stroutputfpath+ ".interesting","w")#log suspicious file input
+    fs = open(opts.stroutputfpath+ ".interesting","w", encoding="utf-8")#log suspicious file input (same encoding as the input: IIS writes characters such as U+2028 into the log)
 
   
   with open(opts.strinputfpath, encoding=inputEncoding) as fi: #log file input
