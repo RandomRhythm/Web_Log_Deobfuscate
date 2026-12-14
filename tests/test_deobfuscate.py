@@ -98,6 +98,44 @@ class HexDecode(unittest.TestCase):
         self.assertEqual(D.HexDecode("/img?id=0x41", "0x"), "/img?id=0x41")
 
 
+class ReplaceChar(unittest.TestCase):
+    def test_chr_and_char_in_one_text(self):
+        # only CHR( was decoded before when the text had both
+        self.assertEqual(D.replaceChar("a=CHR(65)+CHAR(66)b"), "a=A+Bb")
+        self.assertEqual(D.replaceChar("CHR(113)||CHR(106)"), "q||j")
+
+    def test_any_case(self):
+        self.assertEqual(D.replaceChar("x=char(65)y"), "x=Ay")
+        self.assertEqual(D.replaceChar("ChR(113)||chr(106)"), "q||j")
+
+    def test_nchar(self):
+        # "N" was kept in front of the character before: "=NA"
+        self.assertEqual(D.replaceChar("=NCHAR(65)"), "=A")
+
+    def test_at_the_end_of_the_text(self):
+        # "CHAR(" was dropped before: "x=65)"
+        self.assertEqual(D.replaceChar("x=CHAR(65)"), "x=A")
+
+    def test_text_that_is_not_a_call_is_kept(self):
+        # "CHAR(" was dropped before: "select ascii) from t", "65,66)"
+        for s in ("select CHAR(ascii) from t", "CHAR(65,66)", "CHAR( 65 )", "CHAR(", "CHAR()x", "char(65"):
+            self.assertEqual(D.replaceChar(s), s)
+
+    def test_type_names_are_not_calls(self):
+        # VARCHAR(9) became "VAR" and a tab before
+        for s in ("declare @s VARCHAR(9) set", "nvarchar(65)", "xNCHAR(65)y", "my_char(65)"):
+            self.assertEqual(D.replaceChar(s), s)
+
+    def test_numbers_that_are_not_characters_are_kept(self):
+        # CHAR(0) became "0)" before; a NUL is not written (urldecode drops %00 too)
+        self.assertEqual(D.replaceChar("CHAR(300)z"), "CHAR(300)z")
+        self.assertEqual(D.replaceChar("x=CHAR(0)y"), "x=CHAR(0)y")
+        self.assertEqual(D.replaceChar("CHAR(256)"), "Ā")
+
+    def test_no_call_is_unchanged(self):
+        self.assertEqual(D.replaceChar("plain /path?q=1"), "plain /path?q=1")
+
+
 class Pipeline(unittest.TestCase):
     def test_nemesiis_payload(self):
         # the NemesIIS (CVE-2026-142748) request path, %u-encoded
