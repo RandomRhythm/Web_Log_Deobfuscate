@@ -37,10 +37,25 @@ class UrlDecode(unittest.TestCase):
         for s in ("100%", "%zz", "a%2", "%u201d", "no escapes"):
             self.assertEqual(D.urldecode(s), s)
 
-    def test_bytes_decode_one_by_one(self):
-        # UTF-8 comes out as Latin-1 characters: U+201D is \xe2\x80\x9d
-        self.assertEqual(D.urldecode("%E2%80%9D"), "\xe2\x80\x9d")
-        self.assertEqual(D.urldecode("%e2%80%9d"), "\xe2\x80\x9d")
+    def test_utf8_runs_decode_as_one_character(self):
+        # a run of escapes is UTF-8: U+201D, U+2028 and an emoji each come out as one character
+        self.assertEqual(D.urldecode("%E2%80%9D"), "\u201d")
+        self.assertEqual(D.urldecode("%e2%80%9d"), "\u201d")
+        self.assertEqual(D.urldecode("/(X(A))/:%E2%80%9D,1)"), "/(X(A))/:\u201d,1)")
+        self.assertEqual(D.urldecode("%E2%80%A8"), "\u2028")
+        self.assertEqual(D.urldecode("%F0%9F%98%80"), "\U0001F600")
+
+    def test_invalid_utf8_keeps_one_character_per_byte(self):
+        # overlong, stray and cut-off bytes keep the Latin-1 form, so encoding tricks stay visible
+        self.assertEqual(D.urldecode("%C0%AE%C0%AE/"), "\xc0\xae\xc0\xae/")
+        self.assertEqual(D.urldecode("%C0%AF"), "\xc0\xaf")
+        self.assertEqual(D.urldecode("%FF%2e"), "\xff.")
+        self.assertEqual(D.urldecode("%e2%80"), "\xe2\x80")
+        self.assertEqual(D.urldecode("%ED%A0%80"), "\xed\xa0\x80")  # UTF-16 surrogate in UTF-8
+
+    def test_nul_inside_a_sequence_breaks_it(self):
+        # a %00 slipped into a character must not glue its bytes back together
+        self.assertEqual(D.urldecode("%E2%00%80%9D"), "\xe2\x80\x9d")
 
     def test_double_encoding_takes_both_passes(self):
         self.assertEqual(deobfuscate("%252e%252E"), "..")

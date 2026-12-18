@@ -18,6 +18,7 @@
 #You should have received a copy of the GNU General Public License
 #along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+import codecs
 import re
 import string
 import sys
@@ -48,21 +49,26 @@ def urldecode(url):
     if url.find(" ") == -1:
         url = url.replace("+", " ")
         
-    p = re.compile("%(?=[0-9A-Fa-f]{2})") #upper or lower case hex: %2F and %2f are both "/"
-    
-    plist = p.split(url)
-    if len(plist) > 1:
-        for i in range(1, len(plist)):
-            # keep structure close to original, but drop NUL bytes
-            byte_hex = (plist[i])[:2]
-            byte_val = int(byte_hex, 16)
-            char_part = '' if byte_val == 0 else chr(byte_val)
-            plist[i] = '%s%s' % (char_part, (plist[i])[2:])
-        
-        decoded_url = ''.join(plist)
-        
-        return decoded_url
-    return url
+    if not percentRun.search(url):
+        return url
+    return percentRun.sub(_decodePercentRun, url)
+
+
+#A run of %XX escapes is one byte string, decoded as UTF-8 so %E2%80%9D is one character (U+201D)
+#instead of three. Bytes that are not valid UTF-8 (overlong %C0%AE, a lone %FF, a cut-off sequence)
+#keep the one-character-per-byte Latin-1 form, so encoding tricks stay visible as they always were.
+#NUL is removed after decoding: a %00 inside a sequence breaks it rather than being skipped over
+percentRun = re.compile("(?:%[0-9A-Fa-f]{2})+")
+
+def _latin1Fallback(error):
+    #codec error handler: each byte that is not valid UTF-8 becomes the Latin-1 character with its value
+    return (error.object[error.start:error.end].decode("latin-1"), error.end)
+
+codecs.register_error("deobfuscate_latin1", _latin1Fallback)
+
+def _decodePercentRun(match):
+    data = bytes.fromhex(match.group(0).replace("%", ""))
+    return data.decode("utf-8", "deobfuscate_latin1").replace("\x00", "")
 
 
 #%uXXXX is the non-standard Unicode escape IIS accepts. A UTF-16 surrogate pair (%uD83D%uDE00) is one character
