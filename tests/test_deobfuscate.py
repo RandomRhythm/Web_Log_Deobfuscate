@@ -162,3 +162,19 @@ class Pipeline(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MakeVisible(unittest.TestCase):
+    def test_hidden_characters_become_escapes(self):
+        self.assertEqual(D.makeVisible("a\u202eb"), "a\\u202Eb")          # right-to-left override
+        self.assertEqual(D.makeVisible("x\u200by\ufeff"), "x\\u200By\\uFEFF")  # zero-width space, BOM
+        self.assertEqual(D.makeVisible("1)\u2028Sub"), "1)\\u2028Sub")    # line separator
+        self.assertEqual(D.makeVisible("\x85\x1b\x7f"), "\\u0085\\u001B\\u007F")
+        self.assertEqual(D.makeVisible("tag\U000E0041"), "tag\\U000E0041")
+
+    def test_visible_text_is_left_alone(self):
+        for s in ("plain /a/b?c=d", "tab\tcr\rlf\n", "\u201cquote\u201d", "\xc0\xae", "caf\xe9 \u65e5\u672c", "\U0001F600"):
+            self.assertEqual(D.makeVisible(s), s)
+
+    def test_decoded_payload_shows_its_separator(self):
+        self.assertEqual(D.makeVisible(D.urldecode("/(X(A))/:%E2%80%9D,1)%E2%80%A8Sub")), "/(X(A))/:\u201d,1)\\u2028Sub")

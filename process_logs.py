@@ -62,6 +62,7 @@ else:
               if boolOutputSuspicious == True and strTmpCompare != strOutput:
                 if strTmpCompare.replace("%2520", " ").replace("%20", " ") != strOutput:
                   fs.write(line) #write output
+              strOutput = Deobfuscate_Web_Log.makeVisible(strOutput) #show bidi, zero-width and separator characters as \\uXXXX
               strOutput = Deobfuscate_Web_Log.replaceString(strOutput, "\n", "\\n") #don't like log entries spaning multiple lines.
               strOutput = Deobfuscate_Web_Log.replaceString(strOutput, "\r", "\\r") 
               if strOutput == "":

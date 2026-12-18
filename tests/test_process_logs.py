@@ -56,7 +56,8 @@ class ProcessLogs(unittest.TestCase):
                                                 clf(2, "/x%u201Dabcdefgh%u2028tail")]) + "\n")
         self.assertIn("/a/b<script> HTTP/1.1", written[0])
         # only the last 4 characters after each escape were kept before: '/x”efgh 0 1'
-        self.assertIn("/x”abcdefgh tail HTTP/1.1\" 200 1", written[1])
+        # the decoded U+2028 is written as the text \\u2028, so it cannot break or hide the line
+        self.assertIn("/x”abcdefgh\\u2028tail HTTP/1.1\" 200 1", written[1])
 
     def test_interesting_file_takes_any_character(self):
         # IIS logs the request path decoded, so characters such as U+2028 are in the log itself. The .interesting
@@ -66,7 +67,7 @@ class ProcessLogs(unittest.TestCase):
                "2026-12-13 10:00:01 W3SVC1 10.0.0.2 GET /plain - 443 - 1.2.3.4 - - 200 0 0 1"]
         out, written = self.run_script("\n".join(iis) + "\n", "-l")
         self.assertEqual(len(written), 2)
-        self.assertIn("/x” a/b ", written[0])
+        self.assertIn("/x”\\u2028a/b ", written[0])  # the .interesting copy below keeps the raw character
         with open(out + ".interesting", encoding="utf-8") as f:
             self.assertEqual(f.read(), iis[0] + "\n")
 

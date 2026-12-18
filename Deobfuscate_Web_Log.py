@@ -22,6 +22,7 @@ import codecs
 import re
 import string
 import sys
+import unicodedata
 import binascii
 inputEncoding = "utf-8"
 
@@ -35,6 +36,23 @@ def build_cli_parser():
                       help="True or False value if interesting encoding should be logged")
 
     return parser
+
+#Characters that change how text displays or where a line breaks without showing themselves: bidi
+#overrides and isolates (U+202E), zero-width and other format characters (U+200B, U+FEFF), line and
+#paragraph separators (U+2028, U+2029) and control characters other than tab, CR and LF (NEL U+0085).
+#Decoded text can hold them, so output shows them as \\uXXXX instead. Only for display: rules should
+#keep matching the decoded text itself, where a payload's U+2028 is a real character
+def makeVisible(text):
+    out = []
+    for ch in text:
+        if ch in "\t\r\n" or unicodedata.category(ch) not in ("Cf", "Cc", "Zl", "Zp"):
+            out.append(ch)
+        elif ord(ch) > 0xFFFF:
+            out.append("\\U%08X" % ord(ch))
+        else:
+            out.append("\\u%04X" % ord(ch))
+    return "".join(out)
+
 
 def urldecode(url):
     """
